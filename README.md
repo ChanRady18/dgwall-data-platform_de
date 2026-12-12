@@ -1,7 +1,7 @@
 
 # DGWall Data Platform
 
-A data engineering portfolio project for **DGWall**, a fictional digital wallet in Cambodia.
+A data engineering portfolio project for **DGWall**, a fictional digital wallet.
 
 A Python simulator creates live payments in PostgreSQL. Next, the data will stream through CDC and Kafka into a modern data platform.
 
