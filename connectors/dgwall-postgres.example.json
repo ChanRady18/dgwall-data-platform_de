@@ -1,0 +1,26 @@
+{
+    "name": "dgwall-postgres-cdc",
+    "config": {
+      "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+      "database.hostname": "postgres",
+      "database.port": "5432",
+      "database.user": "{USERDB}",
+      "database.password": "{USERPASSWORD}",
+      "database.dbname": "{DBNAME}",
+  
+      "topic.prefix": "dgwall",
+      "plugin.name": "pgoutput",
+      "slot.name": "dgwall_slot",
+      "publication.autocreate.mode": "filtered",
+  
+      "table.include.list": "wallet.currencies,wallet.users,wallet.merchants,wallet.merchant_fee_rates,wallet.wallets,wallet.transactions",
+      "column.exclude.list": "wallet.users.password_hash,wallet.users.id_number,wallet.merchants.password_hash",
+  
+      "decimal.handling.mode": "string",
+  
+      "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+      "key.converter.schemas.enable": "false",
+      "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+      "value.converter.schemas.enable": "false"
+    }
+  }
