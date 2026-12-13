@@ -1,6 +1,10 @@
 import json
 from confluent_kafka import Consumer
 
+from decimal import Decimal
+
+LARGE_PAYMENT_LIMIT = Decimal("40.00")
+
 consumer = Consumer({
     "bootstrap.servers": "localhost:29092",   # outside-Docker address (remember?)
     "group.id": "dgwall-fraud-detector",       # Kafka remembers what this group has read
@@ -34,6 +38,19 @@ try:
         #   📥 payment | completed | 23.40 | from wallet 5
         #   use txn["txn_type"], txn["status"], txn["amount"], txn["from_wallet_id"]
         print(f"📥 {txn['txn_type']} | {txn['status']} | {txn['amount']} | from wallet {txn['from_wallet_id']}")
+
+
+        # ---- RULE 1: large payment ----      
+        if txn['txn_type'] != "payment":
+            continue
+        amount = Decimal(txn["amount"])     # "45.20" (text) → Decimal
+
+            
+        # TODO 2: if amount is greater than LARGE_PAYMENT_LIMIT, print an alert like:
+        #   🚨 LARGE PAYMENT: 45.20 USD from wallet 5 (limit 40.00)
+        if amount > LARGE_PAYMENT_LIMIT:
+            print(f"🚨 LARGE PAYMENT: {amount} {txn['currency_code']} "
+                  f"from wallet {txn['from_wallet_id']} (limit {LARGE_PAYMENT_LIMIT})")
 
 except KeyboardInterrupt:
     print("\nFraud detector stopped.")
