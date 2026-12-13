@@ -1,14 +1,21 @@
 import json
+from decimal import Decimal
+from collections import defaultdict, deque
+from datetime import datetime, timedelta
 from confluent_kafka import Consumer
 
-from decimal import Decimal
-
+# ---- fraud rule settings ----
 LARGE_PAYMENT_LIMIT = Decimal("40.00")
+VELOCITY_MAX = 8                          # more than 8 payments...
+VELOCITY_WINDOW = timedelta(seconds=30)   # ...within 30 seconds
+
+# one "notebook" (list of payment times) per wallet
+recent_payments = defaultdict(deque)
 
 consumer = Consumer({
-    "bootstrap.servers": "localhost:29092",   # outside-Docker address (remember?)
-    "group.id": "dgwall-fraud-detector",       # Kafka remembers what this group has read
-    "auto.offset.reset": "latest",             # start with NEW messages only
+    "bootstrap.servers": "localhost:29092",
+    "group.id": "dgwall-fraud-detector",
+    "auto.offset.reset": "latest",
 })
 consumer.subscribe(["dgwall.wallet.transactions"])
 
@@ -16,41 +23,48 @@ print("🕵️ Fraud detector started. Waiting for transactions... (Ctrl+C to st
 
 try:
     while True:
-        msg = consumer.poll(1.0)          # wait up to 1 second for a message
+        msg = consumer.poll(1.0)
         if msg is None:
-            continue                      # nothing new yet
+            continue
         if msg.error():
             print("⚠️ Kafka error:", msg.error())
             continue
         if msg.value() is None:
-            continue                      # empty message (after a delete), skip it
+            continue
 
         event = json.loads(msg.value())
 
-        # TODO 1: we only care about NEW transactions.
-        #   If event["op"] is not "c", skip this message (use continue)
-        if event["op"] != "c" :
+        # only NEW rows (inserts)
+        if event["op"] != "c":
             continue
 
         txn = event["after"]
-
-        # TODO 2: print one line per transaction, for example:
-        #   📥 payment | completed | 23.40 | from wallet 5
-        #   use txn["txn_type"], txn["status"], txn["amount"], txn["from_wallet_id"]
         print(f"📥 {txn['txn_type']} | {txn['status']} | {txn['amount']} | from wallet {txn['from_wallet_id']}")
 
-
-        # ---- RULE 1: large payment ----      
-        if txn['txn_type'] != "payment":
+        # only payments (top-ups come from the bank, not users)
+        if txn["txn_type"] != "payment":
             continue
-        amount = Decimal(txn["amount"])     # "45.20" (text) → Decimal
 
-            
-        # TODO 2: if amount is greater than LARGE_PAYMENT_LIMIT, print an alert like:
-        #   🚨 LARGE PAYMENT: 45.20 USD from wallet 5 (limit 40.00)
+        # ---- RULE 1: large payment ----
+        amount = Decimal(txn["amount"])
         if amount > LARGE_PAYMENT_LIMIT:
             print(f"🚨 LARGE PAYMENT: {amount} {txn['currency_code']} "
                   f"from wallet {txn['from_wallet_id']} (limit {LARGE_PAYMENT_LIMIT})")
+
+        # ---- RULE 2: velocity ----
+        wallet_id = txn["from_wallet_id"]
+        event_time = datetime.fromisoformat(txn["created_at"])
+
+        times = recent_payments[wallet_id]     # open this wallet's notebook
+        times.append(event_time)               # 1) write the new time
+
+        # 2) cross out times older than 30 seconds
+        while times and times[0] < event_time - VELOCITY_WINDOW:
+            times.popleft()
+
+        # 3) count what's left
+        if len(times) > VELOCITY_MAX:
+            print(f"🚨 VELOCITY: wallet {wallet_id} made {len(times)} payments in {VELOCITY_WINDOW.seconds}s")
 
 except KeyboardInterrupt:
     print("\nFraud detector stopped.")
