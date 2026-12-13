@@ -1,5 +1,7 @@
 confluent-kafka==2.16.2
+duckdb==2.0.1
 psycopg==3.3.10
 psycopg-binary==3.3.10
+pyarrow==26.0.1
 python-dotenv==1.2.4
 tzdata==2026.6
