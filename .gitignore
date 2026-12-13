@@ -2,3 +2,5 @@
 !.env.example
 .venv/
 connectors/dgwall-postgres.json
+lake/
+lake\
