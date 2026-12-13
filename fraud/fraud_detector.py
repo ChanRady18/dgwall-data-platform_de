@@ -6,11 +6,13 @@ from confluent_kafka import Consumer
 
 # ---- fraud rule settings ----
 LARGE_PAYMENT_LIMIT = Decimal("40.00")
-VELOCITY_MAX = 8                          # more than 8 payments...
-VELOCITY_WINDOW = timedelta(seconds=30)   # ...within 30 seconds
+VELOCITY_MAX = 8
+VELOCITY_WINDOW = timedelta(seconds=30)
+FAILED_IN_A_ROW_MAX = 3
 
-# one "notebook" (list of payment times) per wallet
-recent_payments = defaultdict(deque)
+# ---- memory (state) per wallet ----
+recent_payments = defaultdict(deque)   # Rule 2: recent payment times
+failed_streak = defaultdict(int)       # Rule 3: failed payments in a row
 
 consumer = Consumer({
     "bootstrap.servers": "localhost:29092",
@@ -65,6 +67,20 @@ try:
         # 3) count what's left
         if len(times) > VELOCITY_MAX:
             print(f"🚨 VELOCITY: wallet {wallet_id} made {len(times)} payments in {VELOCITY_WINDOW.seconds}s")
+
+        
+        # ---- RULE 3: repeated failed payments ----
+        if txn["status"] == "failed":
+            # TODO 1: add 1 to failed_streak[wallet_id]
+            failed_streak[wallet_id] += 1
+        else:
+            # TODO 2: set failed_streak[wallet_id] back to 0
+            failed_streak[wallet_id] = 0
+
+        # TODO 3: if failed_streak[wallet_id] is equal to FAILED_IN_A_ROW_MAX, print:
+        #   🚨 FAILED STREAK: wallet 5 has 3 failed payments in a row
+        if failed_streak[wallet_id] == FAILED_IN_A_ROW_MAX:
+            print(f"🚨 FAILED STREAK: wallet {wallet_id} has {failed_streak[wallet_id]} failed payments in a row")
 
 except KeyboardInterrupt:
     print("\nFraud detector stopped.")
