@@ -8,7 +8,7 @@ test-paths: ["tests"]
 models:
   dgwall:
     silver:
-      +materialized: view     # silver = views (always fresh, no storage)
+      +materialized: table     # silver = views (always fresh, no storage)
     gold:
       +materialized: table    # gold = tables (fast for dashboards)
 
