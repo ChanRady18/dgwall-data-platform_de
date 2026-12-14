@@ -17,6 +17,10 @@ flowchart LR
     DBT --> DASH[Streamlit dashboard]
 ```
 
+## Dashboard
+
+![DGWall dashboard](docs/dashboard.png)
+
 ## What it does
 
 - **Payment system:** users top up, pay merchants by QR (1.5% merchant fee) and can fail on low balance. Every money movement runs in one database transaction with row locking (`SELECT … FOR UPDATE`).
