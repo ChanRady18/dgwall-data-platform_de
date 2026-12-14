@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: bronze
+    config:
+      meta:
+        external_location: "read_parquet('../lake/bronze/{name}/*/*.parquet', union_by_name=true)"
+    tables:
+      - name: transactions
+      - name: wallets

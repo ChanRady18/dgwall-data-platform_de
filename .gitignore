@@ -4,3 +4,6 @@
 connectors/dgwall-postgres.json
 lake/
 lake\
+dbt/dgwall.duckdb
+dbt/target/
+dbt/logs/

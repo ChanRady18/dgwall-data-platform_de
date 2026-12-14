@@ -1,0 +1,7 @@
+dgwall:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: dgwall.duckdb
+      threads: 4
